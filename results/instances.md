@@ -1,4 +1,4 @@
-# The six instances that failed (2026-12-25 / 26, us-east-2b, one Capacity Block)
+# The six instances that failed with the original training run (2026-12-25 / 26, us-east-2b, one Capacity Block)
 
 All six: trn2.48xlarge, AMI `ami-0b114be441c84875d` (Deep Learning AMI Neuron, Ubuntu 24.04, SDK 2.34.0, 20261203), Neuron driver 2.32.6.0.
 Times are UTC. "Steps before the fault" is the time the training steps ran, not the time since launch.
@@ -18,8 +18,10 @@ Instance 1 was rebooted after the fault and was still impaired when it was termi
 
 Controls on the same AMI, driver and Availability Zone:
 - An earlier model of the same code base (speech output instead of text output) ran 45 minutes of steps on instance 4 before the failing run was started there, and more than 40 hours earlier in December.
-- A seventh instance (i-01f8011b9aaa547d6) ran the configuration of instance 6 for 3 h 30 min of steps without a fault.
+- A seventh instance (i-01f8011b9aaa547d6) ran the configuration of instance 6 for 3 h 30 min of steps without a fault, and an eighth (i-07b1ea961525511ea) had run it for more than 5 h 30 min when this was written. Both were started with `NEURON_LAUNCH_BLOCKING=1` and `NEURON_RT_DBG_ZEROCOPY=0`; their steps took 11.7 s against 8.9 s on instance 6.
 - Two other trn2.48xlarge instances with a different training job showed no failed status check in 43 and 20 hours.
+
+Step times of the six runs match asynchronous launches (no `NEURON_LAUNCH_BLOCKING`): 7.5 s for instances 2 to 4, against 7.2 s without and 10.1 s with `NEURON_LAUNCH_BLOCKING=1` for the random-weight version of the same configuration (README, "Reproduced here").
 
 The serial console output of the six instances is in [`../logs/`](../logs/). The same three lines end each of them:
 
