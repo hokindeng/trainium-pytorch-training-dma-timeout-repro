@@ -2,7 +2,7 @@
 
 **Area:** driver / firmware / runtime · instance lost, no Python error · **Status:** reproduced with this repository (random weights, random data) on two of two instances, after 21 and after about 4 minutes of training steps; with `NEURON_LAUNCH_BLOCKING=1` the same program ran 107 minutes without the fault on the instance that then failed without it · **Run time:** about 30 minutes of loading and compiling, then minutes of steps
 
-A PyTorch training run on the native TorchNeuron backend (64 ranks on the 16 devices of one trn2.48xlarge) makes the whole instance unusable. Six instances in one Capacity Block failed this way within one day with the original training run, on at least two hosts, and the random-weight version in this repository does the same on a fresh instance. The Python processes get no error. The kernel log ends with the same three lines every time:
+A PyTorch training run on the native TorchNeuron backend (64 ranks on the 16 devices of one trn2.48xlarge) makes the whole instance unusable. Eight instances failed this way with the original training run, six of them within one day in one Capacity Block, and the random-weight version in this repository does the same on a fresh instance (two more). The Python processes get no error. The kernel log ends with the same three lines every time:
 
 ```
 sysfs failed to read power utilization data from FWIO, skipped 0 log messages
@@ -41,7 +41,7 @@ The six instances that failed first ran the same code with trained weights and r
 ## What we know
 
 - **Asynchronous launches are the condition.** With `NEURON_LAUNCH_BLOCKING=1` the same program ran 107 minutes (640 steps) without the fault; without it the instances were lost after 21 minutes (180 steps) and after about 4 minutes (30 steps), the second one on the very instance that had just run those 107 minutes. `NEURON_RT_DBG_ZEROCOPY` plays no part: it was unset in all four runs above.
-- The original runs fit this. Their step times (7.5 s for instances 2 to 4) match asynchronous launches here (7.2 s, against 10.1 s with `NEURON_LAUNCH_BLOCKING=1`). The two later instances of the original run, which did not fail in 3 h 30 min and in more than 5 hours, were started with `NEURON_LAUNCH_BLOCKING=1`.
+- The original training behaves the same. Its launch script set no `NEURON_*` variable for the six instances that failed. Since `NEURON_LAUNCH_BLOCKING=1` was added it ran 3 h 30 min, 6 h 20 min and 2 h 45 min without a fault, and two more instances were lost within minutes when it was left out again, one of them with `NEURON_RT_DBG_ZEROCOPY=0` set ([`results/instances.md`](results/instances.md)). In total: ten instances lost, none of them with `NEURON_LAUNCH_BLOCKING=1`.
 - The weights and the data do not matter: random weights and random tensors of the same shapes are enough.
 - The fault needs the training steps. It never occurred while an instance was idle, downloading data or compiling.
 - It follows the workload, not the host: an earlier model of the same code base ran 45 minutes on instance 4, and the failing model then took that instance down about 6 minutes into its steps. Here, both instances were healthy through their run with `NEURON_LAUNCH_BLOCKING=1` and were lost in the run without it.

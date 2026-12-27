@@ -18,10 +18,21 @@ Instance 1 was rebooted after the fault and was still impaired when it was termi
 
 Controls on the same AMI, driver and Availability Zone:
 - An earlier model of the same code base (speech output instead of text output) ran 45 minutes of steps on instance 4 before the failing run was started there, and more than 40 hours earlier in December.
-- A seventh instance (i-01f8011b9aaa547d6) ran the configuration of instance 6 for 3 h 30 min of steps without a fault, and an eighth (i-07b1ea961525511ea) had run it for more than 5 h 30 min when this was written. Both were started with `NEURON_LAUNCH_BLOCKING=1` and `NEURON_RT_DBG_ZEROCOPY=0`; their steps took 11.7 s against 8.9 s on instance 6.
+- A seventh instance (i-01f8011b9aaa547d6) ran the configuration of instance 6 for 3 h 30 min of steps without a fault, and an eighth (i-07b1ea961525511ea) for 6 h 20 min until the training finished. Both were started with `NEURON_LAUNCH_BLOCKING=1` and `NEURON_RT_DBG_ZEROCOPY=0`; their steps took 11.7 s against 8.9 s on instance 6.
 - Two other trn2.48xlarge instances with a different training job showed no failed status check in 43 and 20 hours.
 
-Step times of the six runs match asynchronous launches (no `NEURON_LAUNCH_BLOCKING`): 7.5 s for instances 2 to 4, against 7.2 s without and 10.1 s with `NEURON_LAUNCH_BLOCKING=1` for the random-weight version of the same configuration (README, "Reproduced here").
+## The original training after the six failures (2026-12-26 / 27)
+
+The launch script set no `NEURON_*` variable until instance 7. Tests with the original training (trained weights, real data) then separated the two variables it had gained:
+
+| Instance | `NEURON_LAUNCH_BLOCKING=1` | `NEURON_RT_DBG_ZEROCOPY=0` | Run | Result |
+|---|---|---|---|---|
+| 8, i-07b1ea961525511ea | no | no | square frames, after the 6 h 20 min training above | **fault** after 11 steps, nd12 (Dec 26 22:25) |
+| 9, i-0ead450796163e61e | all four combinations | | 20 steps each | no fault; 8.7 s per step without `NEURON_LAUNCH_BLOCKING`, 12.1 s with it, no difference from `NEURON_RT_DBG_ZEROCOPY` |
+| 9, i-0ead450796163e61e | no | yes | 1,000 steps planned | **fault** after about 29 steps, 4 min, nd12 (Dec 27 03:17) |
+| 10, i-018b35371db3d18c3 | yes | yes | 1,000 steps planned | 839 steps, 2 h 45 min, no fault, still running when this was written |
+
+Step times of the six failed runs are those of runs without `NEURON_LAUNCH_BLOCKING`: 7.5 s for instances 2 to 4, 7.75 s for instance 5, 8.9 to 9.5 s for instance 6.
 
 The serial console output of the six instances is in [`../logs/`](../logs/). The same three lines end each of them:
 
